@@ -1,0 +1,71 @@
+name: Release Build (Windows .exe & macOS)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to build & attach assets to (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  publish-tauri:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            args: '--bundles nsis,msi'
+          - platform: macos-latest
+            args: '--bundles dmg'
+
+    runs-on: ${{ matrix.platform }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run all tests before packaging
+        run: npm run typecheck && npm test && cargo test --manifest-path src-tauri/Cargo.toml
+
+      - name: Build native installer & attach to GitHub Release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.event.inputs.tag || github.ref_name }}
+          releaseName: 'ValVault ${{ github.event.inputs.tag || github.ref_name }}'
+          releaseBody: |
+            Minimal, 100% offline **Rust + Tauri v2** utility for keeping local VALORANT video & graphics `.ini` settings consistent across profiles, shared PCs, and game patches.
+
+            ### Downloads
+            - **Windows:** Download the `ValVault_*_x64-setup.exe` (NSIS) or `.msi` installer below.
+            - **macOS (Sandbox preview):** Download the `.dmg` below.
+
+            See [README.md](https://github.com/neofpsexe/valvault#readme) and [SECURITY.md](https://github.com/neofpsexe/valvault/blob/main/SECURITY.md) for full details and Riot Games disclaimer.
+          releaseDraft: false
+          prerelease: false
+          args: ${{ matrix.args }}
