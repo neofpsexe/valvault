@@ -1,4 +1,4 @@
-name: Release Build (Windows .exe & macOS)
+name: Release Build (Windows .exe & macOS .dmg)
 
 on:
   push:
@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to build & attach assets to (e.g. v1.0.0)'
+        description: 'Release tag to build & attach assets to (e.g. v1.1.0)'
         required: true
-        default: 'v1.0.0'
+        default: 'v1.1.0'
 
 permissions:
   contents: write
@@ -58,14 +58,18 @@ jobs:
         with:
           tagName: ${{ github.event.inputs.tag || github.ref_name }}
           releaseName: 'ValVault ${{ github.event.inputs.tag || github.ref_name }}'
-          releaseBody: |
-            Minimal, 100% offline **Rust + Tauri v2** utility for keeping local VALORANT video & graphics `.ini` settings consistent across profiles, shared PCs, and game patches.
-
-            ### Downloads
-            - **Windows:** Download the `ValVault_*_x64-setup.exe` (NSIS) or `.msi` installer below.
-            - **macOS (Sandbox preview):** Download the `.dmg` below.
-
-            See [README.md](https://github.com/neofpsexe/valvault#readme) and [SECURITY.md](https://github.com/neofpsexe/valvault/blob/main/SECURITY.md) for full details and Riot Games disclaimer.
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}
+
+      - name: Upload standalone Windows portable .exe
+        if: matrix.platform == 'windows-latest'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          $ver = $env:RELEASE_TAG.TrimStart('v')
+          $portable = "ValVault_${ver}_x64-portable.exe"
+          Copy-Item "src-tauri/target/release/valvault.exe" $portable
+          gh release upload $env:RELEASE_TAG $portable --clobber

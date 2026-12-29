@@ -17,7 +17,6 @@ pub fn find_out_of_sync_targets(
 ) -> Vec<String> {
     detected
         .iter()
-        .filter(|acc| acc.folder_name != master.source_folder_name)
         .filter(|acc| acc.parsed != master.parsed)
         .map(|acc| acc.folder_name.clone())
         .collect()

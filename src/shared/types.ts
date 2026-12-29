@@ -38,6 +38,9 @@ export interface LocalSettingDiff {
 
 export interface SavedSummary {
   resolution: string;
+  resolutionX: number;
+  resolutionY: number;
+  letterbox: boolean;
   displayMode: string;
   fpsLabel: string;
   vSync: boolean;
@@ -71,6 +74,11 @@ export interface ActionResponse {
 export interface ValVaultBridge {
   getState: () => Promise<AppPayload>;
   saveCurrentSettings: () => Promise<ActionResponse>;
+  applyResolutionPreset: (
+    width: number,
+    height: number,
+    letterbox: boolean
+  ) => Promise<ActionResponse>;
   setAutoApply: (enabled: boolean) => Promise<ActionResponse>;
   setSimulatedGameRunning: (running: boolean) => Promise<AppPayload>;
   simulateAccountSwitch: () => Promise<ActionResponse>;

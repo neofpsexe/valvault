@@ -7,6 +7,7 @@ mod vault_store;
 
 use auto_watcher::{find_out_of_sync_targets, run_auto_sync_cycle};
 use chrono::Utc;
+use ini_engine::{extract_local_config, patch_game_user_settings_resolution};
 use models::{ActionResponse, AppPayload, ConfigMode, MasterLocalSnapshot, SavedSummary};
 use process_guard::check_valorant_process;
 use std::fs;
@@ -75,6 +76,9 @@ fn build_payload(rt: &mut AppRuntime) -> Result<AppPayload, String> {
 
     let saved_summary = master.as_ref().map(|m| SavedSummary {
         resolution: format!("{} × {}", m.parsed.resolution_x, m.parsed.resolution_y),
+        resolution_x: m.parsed.resolution_x,
+        resolution_y: m.parsed.resolution_y,
+        letterbox: m.parsed.letterbox,
         display_mode: format_display_mode(m.parsed.fullscreen_mode).to_string(),
         fps_label: if m.parsed.limit_fps_always {
             format!("{} FPS", m.parsed.max_fps_always)
@@ -175,6 +179,95 @@ fn get_state(state: State<SharedState>) -> Result<AppPayload, String> {
 fn save_current_settings(state: State<SharedState>) -> Result<ActionResponse, String> {
     let mut rt = state.lock().map_err(|_| "State lock poisoned".to_string())?;
     save_current_inner(&mut rt)
+}
+
+#[tauri::command]
+fn apply_resolution_preset(
+    state: State<SharedState>,
+    width: u32,
+    height: u32,
+    letterbox: bool,
+) -> Result<ActionResponse, String> {
+    let mut rt = state.lock().map_err(|_| "State lock poisoned".to_string())?;
+    let mode = rt.store.state().config_mode.clone();
+    if mode == ConfigMode::Sandbox {
+        ensure_sandbox_demo(&get_sandbox_config_path(&rt.app_data_dir), false)?;
+    }
+
+    let config_root = resolve_config_root(&mode, &rt.app_data_dir);
+    let detected = scan_config_directory(&config_root);
+
+    // Use existing saved Master Snapshot or capture active account as base automatically
+    let base = if let Some(existing) = rt.store.state().master_snapshot.clone() {
+        existing
+    } else {
+        let active = detected
+            .iter()
+            .find(|a| a.is_last_known_user)
+            .or_else(|| detected.first())
+            .cloned()
+            .ok_or_else(|| {
+                "No VALORANT config folder found yet. Open VALORANT once first.".to_string()
+            })?;
+        MasterLocalSnapshot {
+            captured_at: Utc::now().to_rfc3339(),
+            source_folder_name: active.folder_name,
+            raw_game_user_settings: active.raw_game_user_settings,
+            raw_riot_user_settings: active.raw_riot_user_settings,
+            parsed: active.parsed,
+        }
+    };
+
+    let patched_game =
+        patch_game_user_settings_resolution(&base.raw_game_user_settings, width, height, letterbox)?;
+    let parsed = extract_local_config(&patched_game, &base.raw_riot_user_settings);
+
+    rt.store.state_mut().master_snapshot = Some(MasterLocalSnapshot {
+        captured_at: Utc::now().to_rfc3339(),
+        source_folder_name: base.source_folder_name,
+        raw_game_user_settings: patched_game,
+        raw_riot_user_settings: base.raw_riot_user_settings,
+        parsed,
+    });
+    rt.store.state_mut().auto_apply = true;
+    rt.store.persist()?;
+
+    let check = check_valorant_process(rt.simulated_game_running);
+    let backups_dir = rt.backups_dir.clone();
+    let cycle = run_auto_sync_cycle(
+        &config_root,
+        &backups_dir,
+        &mut rt.store,
+        &detected,
+        check.running,
+    )?;
+
+    let payload = build_payload(&mut rt)?;
+    let scaling = if letterbox { "Letterbox" } else { "Fill" };
+    let message = if cycle.blocked_by_game {
+        format!(
+            "Preset {}×{} ({}) saved — queued until VALORANT closes.",
+            width, height, scaling
+        )
+    } else if !cycle.synced_folders.is_empty() {
+        format!(
+            "Applied {}×{} ({}) to {} account(s).",
+            width,
+            height,
+            scaling,
+            cycle.synced_folders.len()
+        )
+    } else {
+        format!("Saved {}×{} ({}) preset.", width, height, scaling)
+    };
+
+    Ok(ActionResponse {
+        ok: true,
+        message,
+        queued: cycle.blocked_by_game,
+        synced_count: cycle.synced_folders.len(),
+        state: payload,
+    })
 }
 
 #[tauri::command]
@@ -438,6 +531,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_state,
             save_current_settings,
+            apply_resolution_preset,
             set_auto_apply,
             set_simulated_game_running,
             simulate_account_switch,

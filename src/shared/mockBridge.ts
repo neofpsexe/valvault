@@ -88,9 +88,7 @@ function save(s: MockState): void {
 function runSyncCycle(s: MockState): { synced: number; queued: boolean } {
   if (!s.savedMaster || !s.autoApply) return { synced: 0, queued: false };
   const masterJson = JSON.stringify(s.savedMaster.config);
-  const mismatched = s.accounts.filter(
-    (a) => a.id !== s.savedMaster!.sourceId && JSON.stringify(a.config) !== masterJson
-  );
+  const mismatched = s.accounts.filter((a) => JSON.stringify(a.config) !== masterJson);
   if (mismatched.length === 0) return { synced: 0, queued: false };
   if (s.gameRunning) return { synced: 0, queued: true };
 
@@ -105,9 +103,7 @@ function toPayload(s: MockState): AppPayload {
   const totalAccounts = s.accounts.length;
   const masterJson = s.savedMaster ? JSON.stringify(s.savedMaster.config) : null;
   const pendingAccounts = s.savedMaster
-    ? s.accounts.filter(
-        (a) => a.id !== s.savedMaster!.sourceId && JSON.stringify(a.config) !== masterJson
-      ).length
+    ? s.accounts.filter((a) => JSON.stringify(a.config) !== masterJson).length
     : 0;
   const syncedAccounts = s.savedMaster ? totalAccounts - pendingAccounts : 0;
 
@@ -134,6 +130,9 @@ function toPayload(s: MockState): AppPayload {
     savedSummary: s.savedMaster
       ? {
           resolution: `${s.savedMaster.config.resolutionX} × ${s.savedMaster.config.resolutionY}`,
+          resolutionX: s.savedMaster.config.resolutionX,
+          resolutionY: s.savedMaster.config.resolutionY,
+          letterbox: s.savedMaster.config.letterbox,
           displayMode: formatFullscreenMode(s.savedMaster.config.fullscreenMode),
           fpsLabel: s.savedMaster.config.limitFpsAlways
             ? `${s.savedMaster.config.maxFpsAlways} FPS`
@@ -168,6 +167,40 @@ export function createBrowserMockBridge(): ValVaultBridge {
         : cycle.synced > 0
           ? `Saved and applied to ${cycle.synced} other account(s).`
           : 'Current settings saved. Auto-Apply is ON.';
+      return { ok: true, message, queued: cycle.queued, syncedCount: cycle.synced, state };
+    },
+    async applyResolutionPreset(
+      width: number,
+      height: number,
+      letterbox: boolean
+    ): Promise<ActionResponse> {
+      if (width < 640 || width > 7680 || height < 480 || height > 4320) {
+        throw new Error(`Invalid resolution ${width}×${height}. Allowed: 640–7680 × 480–4320.`);
+      }
+      const s = load();
+      const active = s.accounts.find((a) => a.isLastActive) || s.accounts[0];
+      const baseCfg = s.savedMaster
+        ? structuredClone(s.savedMaster.config)
+        : structuredClone(active.config);
+      baseCfg.resolutionX = Math.round(width);
+      baseCfg.resolutionY = Math.round(height);
+      baseCfg.letterbox = letterbox;
+
+      s.savedMaster = {
+        sourceId: s.savedMaster?.sourceId || active.id,
+        capturedAt: new Date().toISOString(),
+        config: baseCfg,
+      };
+      s.autoApply = true;
+      const cycle = runSyncCycle(s);
+      save(s);
+      const state = toPayload(s);
+      const scaling = letterbox ? 'Letterbox' : 'Fill';
+      const message = cycle.queued
+        ? `Preset ${width}×${height} (${scaling}) saved — queued until VALORANT closes.`
+        : cycle.synced > 0
+          ? `Applied ${width}×${height} (${scaling}) to ${cycle.synced} account(s).`
+          : `Saved ${width}×${height} (${scaling}) preset.`;
       return { ok: true, message, queued: cycle.queued, syncedCount: cycle.synced, state };
     },
     async setAutoApply(enabled: boolean): Promise<ActionResponse> {

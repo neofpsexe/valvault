@@ -19,6 +19,8 @@ export function createTauriBridge(): ValVaultBridge {
   return {
     getState: () => invoke<AppPayload>('get_state'),
     saveCurrentSettings: () => invoke<ActionResponse>('save_current_settings'),
+    applyResolutionPreset: (width: number, height: number, letterbox: boolean) =>
+      invoke<ActionResponse>('apply_resolution_preset', { width, height, letterbox }),
     setAutoApply: (enabled: boolean) => invoke<ActionResponse>('set_auto_apply', { enabled }),
     setSimulatedGameRunning: (running: boolean) =>
       invoke<AppPayload>('set_simulated_game_running', { running }),

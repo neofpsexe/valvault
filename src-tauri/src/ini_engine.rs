@@ -346,6 +346,110 @@ pub fn parse_folder_metadata(folder_name: &str) -> (String, String) {
     (folder_name.to_string(), "LOCAL".to_string())
 }
 
+pub const MIN_RES_X: u32 = 640;
+pub const MAX_RES_X: u32 = 7680;
+pub const MIN_RES_Y: u32 = 480;
+pub const MAX_RES_Y: u32 = 4320;
+
+/// Safely patches ONLY resolution & aspect-scaling keys inside an existing GameUserSettings.ini
+/// while preserving all unknown Unreal Engine keys, monitor IDs, scalability groups, and comments.
+pub fn patch_game_user_settings_resolution(
+    raw_game: &str,
+    width: u32,
+    height: u32,
+    letterbox: bool,
+) -> Result<String, String> {
+    if !(MIN_RES_X..=MAX_RES_X).contains(&width) || !(MIN_RES_Y..=MAX_RES_Y).contains(&height) {
+        return Err(format!(
+            "Invalid resolution {}x{}. Allowed range: {}–{} × {}–{}.",
+            width, height, MIN_RES_X, MAX_RES_X, MIN_RES_Y, MAX_RES_Y
+        ));
+    }
+
+    if raw_game.trim().is_empty() {
+        let cfg = ParsedLocalConfig {
+            resolution_x: width,
+            resolution_y: height,
+            letterbox,
+            ..ParsedLocalConfig::default()
+        };
+        return Ok(build_game_user_settings_ini(&cfg));
+    }
+
+    let letterbox_str = ini_bool(letterbox);
+    let updates: [(&str, String); 6] = [
+        ("ResolutionSizeX", width.to_string()),
+        ("ResolutionSizeY", height.to_string()),
+        ("LastUserConfirmedResolutionSizeX", width.to_string()),
+        ("LastUserConfirmedResolutionSizeY", height.to_string()),
+        ("bShouldLetterbox", letterbox_str.to_string()),
+        ("bLastConfirmedShouldLetterbox", letterbox_str.to_string()),
+    ];
+
+    let mut seen = [false; 6];
+    let normalized = raw_game.replace("\r\n", "\n");
+    let mut lines: Vec<String> = Vec::new();
+    let mut shooter_section_end: Option<usize> = None;
+    let mut in_shooter_section = false;
+
+    for line in normalized.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with('[') && trimmed.ends_with(']') {
+            if in_shooter_section && shooter_section_end.is_none() {
+                shooter_section_end = Some(lines.len());
+            }
+            in_shooter_section = trimmed.eq_ignore_ascii_case(
+                "[/Script/ShooterGame.ShooterGameUserSettings]",
+            );
+            lines.push(line.to_string());
+            continue;
+        }
+
+        if let Some(eq) = trimmed.find('=') {
+            let key = trimmed[..eq].trim();
+            if let Some((idx, (_, new_val))) = updates
+                .iter()
+                .enumerate()
+                .find(|(_, (k, _))| *k == key)
+            {
+                seen[idx] = true;
+                lines.push(format!("{}={}", key, new_val));
+                continue;
+            }
+        }
+
+        lines.push(line.to_string());
+    }
+
+    // Insert any missing keys cleanly inside [/Script/ShooterGame.ShooterGameUserSettings]
+    let missing: Vec<String> = updates
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| !seen[*i])
+        .map(|(_, (k, v))| format!("{}={}", k, v))
+        .collect();
+
+    if !missing.is_empty() {
+        if let Some(pos) = shooter_section_end {
+            for (offset, entry) in missing.into_iter().enumerate() {
+                lines.insert(pos + offset, entry);
+            }
+        } else if in_shooter_section {
+            lines.extend(missing);
+        } else {
+            lines.push(String::new());
+            lines.push("[/Script/ShooterGame.ShooterGameUserSettings]".to_string());
+            lines.extend(missing);
+        }
+    }
+
+    let mut out = lines.join("\r\n");
+    if !out.ends_with("\r\n") {
+        out.push_str("\r\n");
+    }
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -388,5 +492,40 @@ mod tests {
         let (puuid, region) = parse_folder_metadata("8f2a9c10-4b7d-4e3a-9c12-77a1f0011223-na");
         assert_eq!(puuid, "8f2a9c10-4b7d-4e3a-9c12-77a1f0011223");
         assert_eq!(region, "NA");
+    }
+
+    #[test]
+    fn patches_resolution_in_place_preserving_other_ini_lines() {
+        let raw = [
+            "[/Script/ShooterGame.ShooterGameUserSettings]",
+            "bUseVSync=False",
+            "ResolutionSizeX=1920",
+            "ResolutionSizeY=1080",
+            "CustomMonitorId=DISPLAY1_ZOWIE_360HZ",
+            "bShouldLetterbox=True",
+            "",
+            "[ScalabilityGroups]",
+            "sg.ResolutionQuality=100.000000",
+            "",
+        ]
+        .join("\r\n");
+
+        let patched = patch_game_user_settings_resolution(&raw, 1440, 1080, false).unwrap();
+        assert!(patched.contains("CustomMonitorId=DISPLAY1_ZOWIE_360HZ"));
+        assert!(patched.contains("sg.ResolutionQuality=100.000000"));
+        assert!(patched.contains("ResolutionSizeX=1440"));
+        assert!(patched.contains("ResolutionSizeY=1080"));
+        assert!(patched.contains("LastUserConfirmedResolutionSizeX=1440"));
+        assert!(patched.contains("bShouldLetterbox=False"));
+        assert!(patched.contains("bLastConfirmedShouldLetterbox=False"));
+
+        let parsed = extract_local_config(&patched, "");
+        assert_eq!(parsed.resolution_x, 1440);
+        assert_eq!(parsed.resolution_y, 1080);
+        assert!(!parsed.letterbox);
+
+        // Out-of-bounds resolution must be rejected
+        assert!(patch_game_user_settings_resolution(&raw, 100, 100, false).is_err());
+        assert!(patch_game_user_settings_resolution(&raw, 99999, 1080, false).is_err());
     }
 }

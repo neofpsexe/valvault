@@ -5,9 +5,29 @@ import { ToastBanner } from './components/ToastBanner';
 
 const THEME_KEY = 'valvault-theme-v1';
 
+interface ProResPreset {
+  width: number;
+  height: number;
+  aspect: string;
+  meta: string;
+  defaultLetterbox: boolean;
+}
+
+const PRO_RES_PRESETS: ProResPreset[] = [
+  { width: 1920, height: 1080, aspect: '16:9 Native', meta: '~68% · TenZ, aspas', defaultLetterbox: true },
+  { width: 1280, height: 960, aspect: '4:3 Fill', meta: '~20% · nAts, Jinggg', defaultLetterbox: false },
+  { width: 1440, height: 1080, aspect: '4:3 HD', meta: '~5% · Crisp 4:3', defaultLetterbox: false },
+  { width: 1280, height: 1024, aspect: '5:4 Fill', meta: '~3% · Legacy 5:4', defaultLetterbox: false },
+  { width: 1680, height: 1050, aspect: '16:10', meta: 'Widescreen Fill', defaultLetterbox: false },
+  { width: 1024, height: 768, aspect: '4:3 FPS', meta: 'Low-Spec Boost', defaultLetterbox: false },
+];
+
 export default function App() {
   const vv = useValVault();
   const [showDisclaimer, setShowDisclaimer] = useState(false);
+  const [letterbox, setLetterbox] = useState(false);
+  const [customW, setCustomW] = useState('1440');
+  const [customH, setCustomH] = useState('1080');
   const [theme, setTheme] = useState<'obsidian' | 'graybox'>(() => {
     try {
       return localStorage.getItem(THEME_KEY) === 'graybox' ? 'graybox' : 'obsidian';
@@ -27,6 +47,18 @@ export default function App() {
     }
   }, [theme]);
 
+  useEffect(() => {
+    if (vv.data?.savedSummary) {
+      setLetterbox(vv.data.savedSummary.letterbox);
+      setCustomW(String(vv.data.savedSummary.resolutionX));
+      setCustomH(String(vv.data.savedSummary.resolutionY));
+    }
+  }, [
+    vv.data?.savedSummary?.resolutionX,
+    vv.data?.savedSummary?.resolutionY,
+    vv.data?.savedSummary?.letterbox,
+  ]);
+
   if (!vv.data) {
     return (
       <div className="min-h-screen w-full flex items-center justify-center">
@@ -36,6 +68,12 @@ export default function App() {
   }
 
   const d = vv.data;
+  const currentX = d.savedSummary?.resolutionX ?? 0;
+  const currentY = d.savedSummary?.resolutionY ?? 0;
+  const isStretchedAspect =
+    d.savedSummary !== null &&
+    !d.savedSummary.letterbox &&
+    Math.abs(currentX / Math.max(1, currentY) - 16 / 9) > 0.03;
 
   const statusText =
     d.watcherState === 'watching'
@@ -54,6 +92,25 @@ export default function App() {
         : d.watcherState === 'game-sleep'
           ? 'bg-sky-400'
           : 'bg-zinc-500';
+
+  const handleApplyCustom = (e: React.FormEvent) => {
+    e.preventDefault();
+    const w = Number.parseInt(customW, 10);
+    const h = Number.parseInt(customH, 10);
+    if (!Number.isFinite(w) || !Number.isFinite(h)) return;
+    vv.applyResolutionPreset(w, h, letterbox);
+  };
+
+  const handleScalingToggle = (nextLetterbox: boolean) => {
+    setLetterbox(nextLetterbox);
+    if (d.savedSummary) {
+      vv.applyResolutionPreset(
+        d.savedSummary.resolutionX,
+        d.savedSummary.resolutionY,
+        nextLetterbox
+      );
+    }
+  };
 
   return (
     <div className="min-h-screen w-full relative flex flex-col justify-between select-none">
@@ -113,10 +170,10 @@ export default function App() {
       </header>
 
       {/* Center Single-Screen Controls */}
-      <main className="relative z-10 flex-1 flex items-center justify-center p-5">
-        <div className="w-full max-w-sm space-y-3">
-          {/* Status Summary */}
-          <div className="surface rounded-xl p-5 space-y-4">
+      <main className="relative z-10 flex-1 flex items-center justify-center p-4">
+        <div className="w-full max-w-sm space-y-2.5">
+          {/* Card 1: Saved Settings + Primary CTA */}
+          <div className="surface rounded-xl p-4 space-y-3.5">
             <div className="space-y-1">
               <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.16em] text-dim">
                 <span>{d.hasSavedSettings ? 'SAVED SETTINGS' : 'NO SETTINGS SAVED'}</span>
@@ -133,13 +190,13 @@ export default function App() {
                     {d.savedSummary.resolution}
                   </div>
                   <div className="text-xs text-muted mt-0.5">
-                    {d.savedSummary.displayMode} · {d.savedSummary.fpsLabel} · VSync{' '}
-                    {d.savedSummary.vSync ? 'On' : 'Off'}
+                    {d.savedSummary.displayMode} · {d.savedSummary.letterbox ? 'Letterbox' : 'Fill'} ·{' '}
+                    {d.savedSummary.fpsLabel} · VSync {d.savedSummary.vSync ? 'On' : 'Off'}
                   </div>
                 </div>
               ) : (
                 <p className="text-xs text-muted pt-0.5 leading-relaxed">
-                  Open VALORANT on your main account, then save your settings once.
+                  Open VALORANT on your main profile, then save your settings once.
                 </p>
               )}
             </div>
@@ -153,8 +210,8 @@ export default function App() {
             </button>
           </div>
 
-          {/* Auto-Apply Switch Card */}
-          <div className="surface rounded-xl px-4 py-3.5 flex items-center justify-between gap-4">
+          {/* Card 2: Auto-Apply Switch */}
+          <div className="surface rounded-xl px-4 py-3 flex items-center justify-between gap-4">
             <div className="min-w-0">
               <div className="text-xs font-bold text-main">Auto-Apply</div>
               <div className="flex items-center gap-1.5 text-[11px] text-muted mt-0.5 truncate">
@@ -175,19 +232,129 @@ export default function App() {
             >
               <span
                 className={`w-5 h-5 rounded-full transition-transform ${
-                  d.autoApply ? 'bg-current opacity-20' : 'bg-zinc-500'
+                  d.autoApply ? '' : 'bg-zinc-500'
                 }`}
                 style={
-                  d.autoApply
-                    ? { backgroundColor: 'var(--accent-ink)', opacity: 1 }
-                    : undefined
+                  d.autoApply ? { backgroundColor: 'var(--accent-ink)' } : undefined
                 }
               />
             </button>
           </div>
 
+          {/* Card 3: Pro Resolution Presets & Custom Resolution */}
+          <div className="surface rounded-xl p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-dim">
+                PRO RESOLUTIONS
+              </span>
+
+              <div
+                className="inline-flex items-center gap-0.5 p-0.5 rounded-md surface-inset"
+                title="Aspect ratio method written to bShouldLetterbox"
+              >
+                <button
+                  type="button"
+                  disabled={vv.busy}
+                  onClick={() => handleScalingToggle(false)}
+                  className={`seg-tab text-[10px] font-mono px-2 py-0.5 ${
+                    !letterbox ? 'active' : ''
+                  }`}
+                >
+                  Fill
+                </button>
+                <button
+                  type="button"
+                  disabled={vv.busy}
+                  onClick={() => handleScalingToggle(true)}
+                  className={`seg-tab text-[10px] font-mono px-2 py-0.5 ${
+                    letterbox ? 'active' : ''
+                  }`}
+                >
+                  Letterbox
+                </button>
+              </div>
+            </div>
+
+            {/* 6 Popular Pro Resolution Tiles */}
+            <div className="grid grid-cols-3 gap-1.5">
+              {PRO_RES_PRESETS.map((preset) => {
+                const isActive = currentX === preset.width && currentY === preset.height;
+                return (
+                  <button
+                    key={`${preset.width}x${preset.height}`}
+                    type="button"
+                    disabled={vv.busy || d.totalAccounts === 0}
+                    onClick={() =>
+                      vv.applyResolutionPreset(
+                        preset.width,
+                        preset.height,
+                        preset.defaultLetterbox
+                      )
+                    }
+                    title={`${preset.width}×${preset.height} · ${preset.aspect} (${preset.meta})`}
+                    className={`rounded-lg px-2 py-2 text-left transition-all ${
+                      isActive ? 'btn-primary' : 'interactive-tile'
+                    }`}
+                  >
+                    <div
+                      className={`text-[11px] font-mono font-bold leading-tight ${
+                        isActive ? '' : 'text-main'
+                      }`}
+                    >
+                      {preset.width}×{preset.height}
+                    </div>
+                    <div
+                      className={`text-[9px] font-mono mt-0.5 truncate ${
+                        isActive ? 'opacity-75' : 'text-dim'
+                      }`}
+                    >
+                      {preset.aspect}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Custom W x H Input */}
+            <form onSubmit={handleApplyCustom} className="flex items-center gap-1.5 pt-1 divider-t">
+              <span className="text-[10px] font-mono text-dim shrink-0">Custom</span>
+              <input
+                type="number"
+                min={640}
+                max={7680}
+                value={customW}
+                onChange={(e) => setCustomW(e.target.value)}
+                aria-label="Custom width"
+                className="w-full min-w-0 px-2 py-1 rounded-md font-mono text-xs text-center"
+              />
+              <span className="text-[11px] font-mono text-dim">×</span>
+              <input
+                type="number"
+                min={480}
+                max={4320}
+                value={customH}
+                onChange={(e) => setCustomH(e.target.value)}
+                aria-label="Custom height"
+                className="w-full min-w-0 px-2 py-1 rounded-md font-mono text-xs text-center"
+              />
+              <button
+                type="submit"
+                disabled={vv.busy || d.totalAccounts === 0}
+                className="btn-secondary text-[11px] font-semibold px-2.5 py-1 rounded-md shrink-0"
+              >
+                Apply
+              </button>
+            </form>
+
+            {isStretchedAspect && (
+              <div className="text-[10px] font-mono text-dim leading-snug">
+                GPU tip: Set NVIDIA/AMD Display Scaling → Full-screen (GPU) for edge-to-edge fill.
+              </div>
+            )}
+          </div>
+
           {/* Quiet Footer + Legal Disclaimer Trigger */}
-          <div className="text-center text-[10px] font-mono text-dim pt-1 flex items-center justify-center gap-1.5 flex-wrap">
+          <div className="text-center text-[10px] font-mono text-dim pt-0.5 flex items-center justify-center gap-1.5 flex-wrap">
             <span>Local .ini only · Not affiliated with Riot</span>
             <span>·</span>
             <button

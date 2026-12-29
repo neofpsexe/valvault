@@ -69,6 +69,22 @@ export function useValVault() {
     }
   }, [bridge, pushToast]);
 
+  const applyResolutionPreset = useCallback(
+    async (width: number, height: number, letterbox: boolean) => {
+      setBusy(true);
+      try {
+        const res = await bridge.applyResolutionPreset(width, height, letterbox);
+        setData(res.state);
+        pushToast(res.queued ? 'info' : 'success', res.message);
+      } catch (err) {
+        pushToast('error', err instanceof Error ? err.message : String(err));
+      } finally {
+        setBusy(false);
+      }
+    },
+    [bridge, pushToast]
+  );
+
   const setAutoApply = useCallback(
     async (enabled: boolean) => {
       setBusy(true);
@@ -130,6 +146,7 @@ export function useValVault() {
     toasts,
     dismissToast,
     saveCurrentSettings,
+    applyResolutionPreset,
     setAutoApply,
     toggleSimGame,
     simulateAccountSwitch,

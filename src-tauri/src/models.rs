@@ -126,6 +126,9 @@ pub struct VaultState {
 #[serde(rename_all = "camelCase")]
 pub struct SavedSummary {
     pub resolution: String,
+    pub resolution_x: u32,
+    pub resolution_y: u32,
+    pub letterbox: bool,
     pub display_mode: String,
     pub fps_label: String,
     pub v_sync: bool,
