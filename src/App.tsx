@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Loader2, Minimize2, Moon, Sun, X } from 'lucide-react';
+import { Loader2, Minimize2, Moon, Pin, PinOff, Sun, X } from 'lucide-react';
 import { useValVault } from './hooks/useValVault';
 import { ToastBanner } from './components/ToastBanner';
+import { AzSettingsSheet } from './components/AzSettingsSheet';
 
 const THEME_KEY = 'valvault-theme-v1';
 
@@ -24,6 +25,7 @@ const PRO_RES_PRESETS: ProResPreset[] = [
 
 export default function App() {
   const vv = useValVault();
+  const [activeTab, setActiveTab] = useState<'sync' | 'az'>('sync');
   const [showDisclaimer, setShowDisclaimer] = useState(false);
   const [letterbox, setLetterbox] = useState(false);
   const [customW, setCustomW] = useState('1440');
@@ -119,8 +121,8 @@ export default function App() {
       <div id="studio-grid" />
 
       {/* Minimal 48px Top Bar */}
-      <header className="relative z-10 h-12 top-bar px-4 flex items-center justify-between">
-        <div className="flex items-center gap-2">
+      <header className="relative z-10 h-12 top-bar px-3.5 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <svg width="14" height="14" viewBox="0 0 16 16" className="text-main shrink-0">
             <rect x="7" y="1" width="2" height="4" fill="currentColor" />
             <rect x="7" y="11" width="2" height="4" fill="currentColor" />
@@ -133,9 +135,31 @@ export default function App() {
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        {/* Clean 2-Pill Mode Switcher: Sync | A–Z */}
+        <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg surface-inset">
+          <button
+            type="button"
+            onClick={() => setActiveTab('sync')}
+            className={`seg-tab px-2.5 py-1 text-[11px] font-medium ${
+              activeTab === 'sync' ? 'active' : ''
+            }`}
+          >
+            Sync
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('az')}
+            className={`seg-tab px-2.5 py-1 text-[11px] font-medium ${
+              activeTab === 'az' ? 'active' : ''
+            }`}
+          >
+            A–Z
+          </button>
+        </div>
+
+        <div className="flex items-center gap-1 shrink-0">
           <span
-            className={`inline-flex items-center gap-1.5 text-[11px] font-mono mr-1 ${
+            className={`inline-flex items-center gap-1.5 text-[11px] font-mono mr-0.5 ${
               d.valorantRunning ? 'text-rose-400' : 'text-emerald-400'
             }`}
           >
@@ -146,6 +170,23 @@ export default function App() {
             />
             {d.valorantRunning ? 'In-Game' : 'Ready'}
           </span>
+
+          {d.isDesktop && (
+            <button
+              onClick={vv.toggleAlwaysOnTop}
+              title={vv.alwaysOnTop ? 'Unpin window' : 'Pin window always on top'}
+              className={`p-1.5 rounded-md ${
+                vv.alwaysOnTop ? 'badge-solid' : 'btn-ghost'
+              }`}
+              aria-label="Toggle always on top"
+            >
+              {vv.alwaysOnTop ? (
+                <PinOff className="w-3.5 h-3.5" />
+              ) : (
+                <Pin className="w-3.5 h-3.5" />
+              )}
+            </button>
+          )}
 
           <button
             onClick={() => setTheme((t) => (t === 'obsidian' ? 'graybox' : 'obsidian'))}
@@ -169,8 +210,21 @@ export default function App() {
         </div>
       </header>
 
-      {/* Center Single-Screen Controls */}
-      <main className="relative z-10 flex-1 flex items-center justify-center p-4">
+      {/* Center Single-Screen Controls or A–Z Sheet */}
+      <main
+        className={`relative z-10 flex-1 flex justify-center p-4 ${
+          activeTab === 'sync' ? 'items-center' : 'items-start'
+        }`}
+      >
+        {activeTab === 'az' ? (
+          <AzSettingsSheet
+            settings={d.azSettings}
+            savedSummary={d.savedSummary}
+            busy={vv.busy}
+            onSave={vv.saveAzSettings}
+            onNotify={vv.notify}
+          />
+        ) : (
         <div className="w-full max-w-sm space-y-2.5">
           {/* Card 1: Saved Settings + Primary CTA */}
           <div className="surface rounded-xl p-4 space-y-3.5">
@@ -366,6 +420,7 @@ export default function App() {
             </button>
           </div>
         </div>
+        )}
       </main>
 
       {/* Clean Stage0 Legal & Fair-Play Disclaimer Modal */}
@@ -375,6 +430,9 @@ export default function App() {
           className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Legal and Fair Play Notice"
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-sm surface-elevated rounded-xl p-5 space-y-3.5 text-xs"
           >

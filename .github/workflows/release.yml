@@ -1,4 +1,4 @@
-name: Release Build (Windows .exe & macOS .dmg)
+name: Release Build (Windows)
 
 on:
   push:
@@ -7,25 +7,16 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to build & attach assets to (e.g. v1.1.0)'
+        description: 'Release tag to build & attach Windows .exe assets to (e.g. v1.2.0)'
         required: true
-        default: 'v1.1.0'
+        default: 'v1.2.0'
 
 permissions:
   contents: write
 
 jobs:
-  publish-tauri:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: windows-latest
-            args: '--bundles nsis,msi'
-          - platform: macos-latest
-            args: '--bundles dmg'
-
-    runs-on: ${{ matrix.platform }}
+  build-windows:
+    runs-on: windows-latest
 
     steps:
       - name: Checkout repository
@@ -51,25 +42,35 @@ jobs:
       - name: Run all tests before packaging
         run: npm run typecheck && npm test && cargo test --manifest-path src-tauri/Cargo.toml
 
-      - name: Build native installer & attach to GitHub Release
+      - name: Build Windows installers (.exe & .msi) & attach to GitHub Release
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: ${{ github.event.inputs.tag || github.ref_name }}
-          releaseName: 'ValVault ${{ github.event.inputs.tag || github.ref_name }}'
+          releaseName: 'ValVault ${{ github.event.inputs.tag || github.ref_name }} (Windows)'
           releaseDraft: false
           prerelease: false
-          args: ${{ matrix.args }}
+          args: '--bundles nsis,msi'
 
-      - name: Upload standalone Windows portable .exe
-        if: matrix.platform == 'windows-latest'
+      - name: Upload stable direct-download & portable Windows .exe assets
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
           $ver = $env:RELEASE_TAG.TrimStart('v')
-          $portable = "ValVault_${ver}_x64-portable.exe"
-          Copy-Item "src-tauri/target/release/valvault.exe" $portable
-          gh release upload $env:RELEASE_TAG $portable --clobber
+
+          # Standalone zero-install portable .exe (versioned + stable direct-download name)
+          $portableVersioned = "ValVault_${ver}_x64-portable.exe"
+          Copy-Item "src-tauri/target/release/valvault.exe" $portableVersioned
+          Copy-Item "src-tauri/target/release/valvault.exe" "ValVault-Portable-Windows.exe"
+
+          # Stable direct-download copy of the Windows NSIS installer
+          $nsisSetup = Get-ChildItem "src-tauri/target/release/bundle/nsis/*-setup.exe" | Select-Object -First 1
+          if ($nsisSetup) {
+            Copy-Item $nsisSetup.FullName "ValVault-Setup-Windows.exe"
+            gh release upload $env:RELEASE_TAG $portableVersioned "ValVault-Portable-Windows.exe" "ValVault-Setup-Windows.exe" --clobber
+          } else {
+            gh release upload $env:RELEASE_TAG $portableVersioned "ValVault-Portable-Windows.exe" --clobber
+          }

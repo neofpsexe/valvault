@@ -47,6 +47,78 @@ export interface SavedSummary {
   capturedAt: string;
 }
 
+export interface AzKeyboardBinds {
+  moveForward: string;
+  moveBack: string;
+  moveLeft: string;
+  moveRight: string;
+  walk: string;
+  crouch: string;
+  jumpPrimary: string;
+  jumpSecondary: string;
+  fire: string;
+  altFire: string;
+  reload: string;
+  primaryWeapon: string;
+  secondaryWeapon: string;
+  melee: string;
+  spike: string;
+  lastUsedWeapon: string;
+  dropWeapon: string;
+  inspectWeapon: string;
+  useObject: string;
+  ability1: string;
+  ability2: string;
+  ability3: string;
+  ultimate: string;
+  ping: string;
+  pingWheel: string;
+  teamVoice: string;
+  partyVoice: string;
+  radioCommand: string;
+  scoreboard: string;
+  mapToggle: string;
+  buyMenu: string;
+  spray: string;
+}
+
+export interface AzPlayerSettings {
+  handedness: 'Right' | 'Left';
+  enemyHighlightColor: 'Red' | 'Purple' | 'Yellow (Deuteranopia)' | 'Yellow (Protanopia)';
+  showCorpses: boolean;
+  showBlood: boolean;
+  showBulletTracers: boolean;
+  showMatureContent: boolean;
+  walkMode: 'Hold' | 'Toggle';
+  crouchMode: 'Hold' | 'Toggle';
+  autoEquipPrioritize: 'Strongest' | 'Most Recent';
+  dontAutoEquipMelee: boolean;
+  mouseDpi: number;
+  sensitivity: number;
+  scopedMultiplier: number;
+  adsMultiplier: number;
+  rawInputBuffer: boolean;
+  invertMouse: boolean;
+  crosshairCode: string;
+  minimapRotate: 'Rotate' | 'Fixed';
+  minimapCentered: boolean;
+  minimapSize: number;
+  minimapZoom: number;
+  minimapVisionCones: boolean;
+  minimapRegionNames: 'Always' | 'Buy Phase Only' | 'Never';
+  masterVolume: number;
+  sfxVolume: number;
+  voiceOverVolume: number;
+  musicVolume: number;
+  menuMusicVolume: number;
+  hrtfEnabled: boolean;
+  teamVoiceVolume: number;
+  partyVoiceVolume: number;
+  muteWhenMinimized: boolean;
+  monoAudio: boolean;
+  keyboard: AzKeyboardBinds;
+}
+
 export interface AppPayload {
   isDesktop: boolean;
   isWindows: boolean;
@@ -61,6 +133,7 @@ export interface AppPayload {
   hasSavedSettings: boolean;
   savedSummary: SavedSummary | null;
   lastAutoSyncAt: string | null;
+  azSettings: AzPlayerSettings;
 }
 
 export interface ActionResponse {
@@ -79,9 +152,11 @@ export interface ValVaultBridge {
     height: number,
     letterbox: boolean
   ) => Promise<ActionResponse>;
+  saveAzSettings: (settings: AzPlayerSettings) => Promise<ActionResponse>;
   setAutoApply: (enabled: boolean) => Promise<ActionResponse>;
   setSimulatedGameRunning: (running: boolean) => Promise<AppPayload>;
   simulateAccountSwitch: () => Promise<ActionResponse>;
   resetSandboxDemo: () => Promise<AppPayload>;
+  toggleAlwaysOnTop: (enabled: boolean) => Promise<boolean>;
   hideToTray: () => Promise<boolean>;
 }

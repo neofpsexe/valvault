@@ -1,7 +1,83 @@
-import { ActionResponse, AppPayload, ParsedLocalConfig, ValVaultBridge } from './types';
+import {
+  ActionResponse,
+  AppPayload,
+  AzPlayerSettings,
+  ParsedLocalConfig,
+  ValVaultBridge,
+} from './types';
 import { DEFAULT_LOCAL_CONFIG, formatFullscreenMode } from './iniEngine';
 
 const STORAGE_KEY = 'valvault-minimal-preview-v2';
+
+export const DEFAULT_AZ_SETTINGS: AzPlayerSettings = {
+  handedness: 'Right',
+  enemyHighlightColor: 'Yellow (Deuteranopia)',
+  showCorpses: false,
+  showBlood: false,
+  showBulletTracers: true,
+  showMatureContent: false,
+  walkMode: 'Hold',
+  crouchMode: 'Hold',
+  autoEquipPrioritize: 'Strongest',
+  dontAutoEquipMelee: true,
+  mouseDpi: 800,
+  sensitivity: 0.32,
+  scopedMultiplier: 1.0,
+  adsMultiplier: 1.0,
+  rawInputBuffer: true,
+  invertMouse: false,
+  crosshairCode: '0;s;1;P;c;5;h;0;m;1;0l;4;0t;2;0o;1;0a;1;0f;0;1b;0',
+  minimapRotate: 'Rotate',
+  minimapCentered: false,
+  minimapSize: 1.1,
+  minimapZoom: 0.9,
+  minimapVisionCones: true,
+  minimapRegionNames: 'Always',
+  masterVolume: 75,
+  sfxVolume: 100,
+  voiceOverVolume: 60,
+  musicVolume: 0,
+  menuMusicVolume: 15,
+  hrtfEnabled: true,
+  teamVoiceVolume: 85,
+  partyVoiceVolume: 90,
+  muteWhenMinimized: true,
+  monoAudio: false,
+  keyboard: {
+    moveForward: 'W',
+    moveBack: 'S',
+    moveLeft: 'A',
+    moveRight: 'D',
+    walk: 'Left Shift',
+    crouch: 'Left Ctrl',
+    jumpPrimary: 'Space',
+    jumpSecondary: 'Mouse Wheel Down',
+    fire: 'Left Click',
+    altFire: 'Right Click',
+    reload: 'R',
+    primaryWeapon: '1',
+    secondaryWeapon: '2',
+    melee: '3',
+    spike: '4',
+    lastUsedWeapon: 'Unbound',
+    dropWeapon: 'G',
+    inspectWeapon: 'Y',
+    useObject: 'F',
+    ability1: 'C',
+    ability2: 'Q',
+    ability3: 'E',
+    ultimate: 'X',
+    ping: 'Z',
+    pingWheel: 'Mouse 4',
+    teamVoice: 'V',
+    partyVoice: 'U',
+    radioCommand: ',',
+    scoreboard: 'Tab',
+    mapToggle: 'M',
+    buyMenu: 'B',
+    spray: 'T',
+  },
+};
 
 interface MockAccount {
   id: string;
@@ -15,6 +91,18 @@ interface MockState {
   savedMaster: { sourceId: string; capturedAt: string; config: ParsedLocalConfig } | null;
   lastAutoSyncAt: string | null;
   accounts: MockAccount[];
+  azSettings?: AzPlayerSettings;
+}
+
+function mergeAzSettings(partial?: Partial<AzPlayerSettings>): AzPlayerSettings {
+  return {
+    ...DEFAULT_AZ_SETTINGS,
+    ...partial,
+    keyboard: {
+      ...DEFAULT_AZ_SETTINGS.keyboard,
+      ...(partial?.keyboard ?? {}),
+    },
+  };
 }
 
 function makeInitialState(): MockState {
@@ -23,6 +111,7 @@ function makeInitialState(): MockState {
     gameRunning: false,
     savedMaster: null,
     lastAutoSyncAt: null,
+    azSettings: structuredClone(DEFAULT_AZ_SETTINGS),
     accounts: [
       {
         id: 'main',
@@ -142,6 +231,7 @@ function toPayload(s: MockState): AppPayload {
         }
       : null,
     lastAutoSyncAt: s.lastAutoSyncAt,
+    azSettings: mergeAzSettings(s.azSettings),
   };
 }
 
@@ -203,6 +293,18 @@ export function createBrowserMockBridge(): ValVaultBridge {
           : `Saved ${width}×${height} (${scaling}) preset.`;
       return { ok: true, message, queued: cycle.queued, syncedCount: cycle.synced, state };
     },
+    async saveAzSettings(settings: AzPlayerSettings): Promise<ActionResponse> {
+      const s = load();
+      s.azSettings = mergeAzSettings(settings);
+      save(s);
+      return {
+        ok: true,
+        message: 'A–Z settings saved offline.',
+        queued: false,
+        syncedCount: 0,
+        state: toPayload(s),
+      };
+    },
     async setAutoApply(enabled: boolean): Promise<ActionResponse> {
       const s = load();
       s.autoApply = enabled;
@@ -253,6 +355,9 @@ export function createBrowserMockBridge(): ValVaultBridge {
       const fresh = makeInitialState();
       save(fresh);
       return toPayload(fresh);
+    },
+    async toggleAlwaysOnTop(enabled: boolean) {
+      return enabled;
     },
     async hideToTray() {
       return false;

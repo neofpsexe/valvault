@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AppPayload, ValVaultBridge } from '../shared/types';
+import { AppPayload, AzPlayerSettings, ValVaultBridge } from '../shared/types';
 import { createBrowserMockBridge } from '../shared/mockBridge';
 import {
   createTauriBridge,
@@ -22,6 +22,7 @@ export function useValVault() {
 
   const [data, setData] = useState<AppPayload | null>(null);
   const [busy, setBusy] = useState(false);
+  const [alwaysOnTop, setAlwaysOnTop] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   const pushToast = useCallback((type: ToastMessage['type'], title: string, detail?: string) => {
@@ -85,6 +86,35 @@ export function useValVault() {
     [bridge, pushToast]
   );
 
+  const saveAzSettings = useCallback(
+    async (settings: AzPlayerSettings): Promise<boolean> => {
+      setBusy(true);
+      try {
+        const res = await bridge.saveAzSettings(settings);
+        setData(res.state);
+        pushToast('success', res.message);
+        return true;
+      } catch (err) {
+        pushToast('error', err instanceof Error ? err.message : String(err));
+        return false;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [bridge, pushToast]
+  );
+
+  const toggleAlwaysOnTop = useCallback(async () => {
+    const next = !alwaysOnTop;
+    try {
+      const applied = await bridge.toggleAlwaysOnTop(next);
+      setAlwaysOnTop(applied);
+      pushToast('info', applied ? 'Window pinned on top' : 'Window unpinned');
+    } catch (err) {
+      pushToast('error', err instanceof Error ? err.message : String(err));
+    }
+  }, [alwaysOnTop, bridge, pushToast]);
+
   const setAutoApply = useCallback(
     async (enabled: boolean) => {
       setBusy(true);
@@ -143,14 +173,18 @@ export function useValVault() {
   return {
     data,
     busy,
+    alwaysOnTop,
     toasts,
     dismissToast,
+    notify: pushToast,
     saveCurrentSettings,
     applyResolutionPreset,
+    saveAzSettings,
     setAutoApply,
     toggleSimGame,
     simulateAccountSwitch,
     resetSandbox,
+    toggleAlwaysOnTop,
     hideToTray,
   };
 }

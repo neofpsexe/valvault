@@ -2,81 +2,88 @@
 
 # VALVAULT
 
-**100% offline, minimal Rust utility that keeps your local VALORANT video, graphics & resolution `.ini` settings consistent across profiles, shared PCs, and game patches.**  
-Save Current Settings · Auto-Apply · Pro Resolution Presets · `0%` FPS impact in-game · Zero network calls.
+**100% offline, minimal Rust app for Windows 10 / 11 that keeps your VALORANT settings consistent across profiles, shared PCs, and game patches.**  
+Auto-Apply Video/Graphics `.ini` · Pro Resolution Presets · Full A–Z Settings Sheet (Handedness, Sens/eDPI, All 32 Keybinds, Crosshair, Minimap, Audio) · `0%` FPS impact in-game · Zero network calls.
 
-[![Download Latest Release](https://img.shields.io/badge/Download-Latest_Release_(Windows_.exe)-10b981?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/neofpsexe/valvault/releases/latest)
-[![Built with Rust](https://img.shields.io/badge/Rust-Native_Core-000000?style=for-the-badge&logo=rust&logoColor=white)](src-tauri/src/)
-[![Tauri v2](https://img.shields.io/badge/Tauri-v2-18181b?style=for-the-badge&logo=tauri&logoColor=white)](src-tauri/tauri.conf.json)
-[![100% Offline](https://img.shields.io/badge/Network-100%25_Offline-22c55e?style=for-the-badge)](SECURITY.md)
-[![License: MIT](https://img.shields.io/badge/License-MIT-3b82f6?style=for-the-badge)](LICENSE)
+[![Direct Download Installer](https://img.shields.io/badge/Direct_Download-Windows_Installer_(.exe)-10b981?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/neofpsexe/valvault/releases/latest/download/ValVault-Setup-Windows.exe)
+[![Direct Download Portable](https://img.shields.io/badge/Direct_Download-Windows_Portable_(.exe)-2563eb?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/neofpsexe/valvault/releases/latest/download/ValVault-Portable-Windows.exe)
+[![All Releases](https://img.shields.io/badge/GitHub-All_Releases-18181b?style=for-the-badge&logo=github&logoColor=white)](https://github.com/neofpsexe/valvault/releases/latest)
 
-[**Download & Launch**](#download--launch) · [**How to Use**](#how-to-use) · [**Pro Resolutions**](#pro-resolution-presets--custom-res) · [**Security**](#security--privacy-architecture) · [**Build from Source**](#build-from-source) · [**Disclaimer**](#legal--fair-play-disclaimer)
+[![Built with Rust](https://img.shields.io/badge/Rust-Native_Core-000000?style=flat-square&logo=rust&logoColor=white)](src-tauri/src/)
+[![Windows 10 / 11](https://img.shields.io/badge/OS-Windows_10_%2F_11-0078d4?style=flat-square&logo=windows&logoColor=white)](#direct-download--how-to-run-windows-10--11)
+[![100% Offline](https://img.shields.io/badge/Network-100%25_Offline-22c55e?style=flat-square)](SECURITY.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT-3b82f6?style=flat-square)](LICENSE)
+
+[**Direct Download (Windows)**](#direct-download--how-to-run-windows-10--11) · [**How to Use**](#how-to-use-on-windows) · [**Pro Resolutions**](#pro-resolution-presets--custom-res) · [**A–Z Settings Sheet**](#a–z-settings-sheet) · [**Security**](#security--privacy-architecture) · [**Disclaimer**](#legal--fair-play-disclaimer)
 
 </div>
 
 ---
 
 <div align="center">
-  <img src="docs/images/valvault-dark.png" alt="ValVault Minimal Stage0-Style UI with Pro Resolution Presets" width="85%" />
-  <p><em>ValVault's single-screen matte interface (Obsidian Dark &amp; Graybox Light) — Save Current Settings, Auto-Apply, and Pro Resolution Presets.</em></p>
+  <table>
+    <tr>
+      <td align="center" width="50%">
+        <img src="docs/images/valvault-dark.png" alt="ValVault Sync & Pro Resolutions" width="100%" />
+        <br /><sub><b>Sync Tab</b> — Save Current Settings, Auto-Apply &amp; Pro Resolutions</sub>
+      </td>
+      <td align="center" width="50%">
+        <img src="docs/images/valvault-az.png" alt="ValVault A–Z Settings Sheet" width="100%" />
+        <br /><sub><b>A–Z Tab</b> — Handedness, Sens/eDPI, Crosshair, 32 Keybinds, Minimap &amp; Audio</sub>
+      </td>
+    </tr>
+  </table>
 </div>
 
 ---
 
-## Download & Launch
+## Direct Download & How to Run (Windows 10 / 11)
 
-> **Important:** Do **not** click the green `Code → Download ZIP` button — that downloads raw source code, not the runnable app.  
-> Always download the ready-to-run app from the **[Releases page](https://github.com/neofpsexe/valvault/releases/latest)** under **Assets**.
+> **Do NOT click the green `Code → Download ZIP` button** — that downloads source code, not the `.exe` app.  
+> Use one of the **Direct Download** links below (they download the ready-to-run Windows `.exe` immediately):
 
-### Windows 10 / 11 (For VALORANT)
-
-Go to **[Releases → Latest](https://github.com/neofpsexe/valvault/releases/latest)**, scroll down to **Assets**, and pick **either** file:
-
-| File | Best For | Size |
+| Download | What It Does | Direct Link |
 | --- | --- | --- |
-| **`ValVault_*_x64-setup.exe`** *(Recommended)* | Standard Windows installer — creates Start Menu & Desktop shortcuts (no admin needed) | ~2.3 MB |
-| **`ValVault_*_x64-portable.exe`** | Zero-install standalone `.exe` — just double-click to launch directly | ~5 MB |
-| **`ValVault_*_x64_en-US.msi`** | Standard Windows MSI installer | ~3.3 MB |
+| **Windows Installer** *(Recommended)* | Installs ValVault for your Windows user (no admin needed) and adds **Start Menu** + **Desktop** shortcuts | **[Download `ValVault-Setup-Windows.exe`](https://github.com/neofpsexe/valvault/releases/latest/download/ValVault-Setup-Windows.exe)** |
+| **Windows Portable** *(Zero Install)* | Standalone `.exe` — put it anywhere (Desktop, USB, folder) and double-click to launch directly | **[Download `ValVault-Portable-Windows.exe`](https://github.com/neofpsexe/valvault/releases/latest/download/ValVault-Portable-Windows.exe)** |
+| **All Release Files (`.msi` / versioned)** | View release notes, `.msi` installer, and previous versions | **[Open Latest Release](https://github.com/neofpsexe/valvault/releases/latest)** |
 
-**How to run & find ValVault on Windows:**
-1. Double-click the downloaded `.exe`.
-2. **If Windows SmartScreen pops up ("Windows protected your PC"):**  
-   Because ValVault is a free open-source build without a paid EV code-signing certificate, Windows may show a warning on first launch. Click **`More info`** → **`Run anyway`** (or [build from source](#build-from-source) yourself to verify).
-3. **Where to launch it anytime:**
-   - Press the **`Windows`** key, type **`ValVault`**, and hit Enter (or use the Desktop shortcut if installed via `setup.exe`).
-   - If you minimized ValVault to the **System Tray**, click the small **`^` arrow** near the bottom-right clock and click the **ValVault** icon to bring the window back.
+### Step-by-Step: How to Launch ValVault on Windows
 
-### macOS (Apple Silicon — Sandbox Demo Mode)
+1. **Download** either [`ValVault-Setup-Windows.exe`](https://github.com/neofpsexe/valvault/releases/latest/download/ValVault-Setup-Windows.exe) *(installer)* or [`ValVault-Portable-Windows.exe`](https://github.com/neofpsexe/valvault/releases/latest/download/ValVault-Portable-Windows.exe) *(no install)*.
+2. **Double-click** the `.exe` file in your `Downloads` folder.
+3. **If Windows SmartScreen pops up ("Windows protected your PC"):**
+   - ValVault is a free open-source Rust app without a paid EV code-signing certificate, so Windows shows SmartScreen on first run.
+   - Click **`More info`** → click **`Run anyway`**. *(Or verify the code yourself and [build from source on Windows](#build-from-source-windows).)*
+4. **Where to find & reopen ValVault anytime:**
+   - **Start Menu:** Press the **`Windows`** key, type **`ValVault`**, and press **`Enter`**.
+   - **Desktop:** Double-click the **ValVault** shortcut (if installed with `ValVault-Setup-Windows.exe`).
+   - **System Tray:** If you clicked the minimize-to-tray icon in the top-right corner, click the **`^`** arrow next to your Windows clock (bottom-right taskbar) and click the **ValVault** icon to bring it back.
 
-*(VALORANT PC only runs on Windows, so macOS launches ValVault in built-in **Sandbox Mode** with realistic mock `.ini` folders so you can preview and test everything safely.)*
-
-1. Go to **[Releases → Latest](https://github.com/neofpsexe/valvault/releases/latest)** → **Assets** → download **`ValVault_*_aarch64.dmg`**.
-2. Open the `.dmg` and drag **`ValVault.app`** into your **Applications** folder.
-3. **First launch on macOS (unsigned open-source build):**  
-   If macOS says *"ValVault cannot be opened because the developer cannot be verified"* or *"is damaged"*, either:
-   - Right-click `ValVault.app` in Applications → **Open** → **Open** (or go to *System Settings → Privacy & Security → Open Anyway*), **or**
-   - Clear the macOS download quarantine flag in Terminal:
-     ```bash
-     xattr -cr /Applications/ValVault.app && open /Applications/ValVault.app
-     ```
-4. Anytime after that, press **`Cmd + Space`**, type **`ValVault`**, and hit Enter.
+*(Requires Windows 10 or Windows 11 64-bit with built-in WebView2.)*
 
 ---
 
-## How to Use
+## How to Use on Windows
 
-1. **Launch VALORANT** on your primary profile and configure your video/display/FPS settings.
+### 1. Auto-Sync Video, Graphics & Resolution (`Sync` Tab)
+1. **Open VALORANT** on your main profile and make sure your display/video/FPS settings are how you like them.
 2. **Open ValVault** and click **`Save Current Settings`**.
-   - Reads your active profile's `GameUserSettings.ini` & `RiotUserSettings.ini` safely (strictly read-only — works even while VALORANT is open) and switches **`Auto-Apply`** to **ON**.
-3. **Minimize to Tray** (optional) — click the minimize-to-tray icon in the top-right corner so ValVault runs silently in the background at `<0.05%` CPU.
-4. **Switch profiles or install a patch** — while VALORANT runs, Rust enters **Game-Mode Sleep (`0%` FPS impact)**. The moment VALORANT closes, Rust automatically backs up any out-of-sync local profile folder and atomically mirrors your saved `.ini` files.
+   - ValVault reads `%LOCALAPPDATA%\VALORANT\Saved\Config\<active>\WindowsClient\GameUserSettings.ini` and `RiotUserSettings.ini` (read-only — works even while VALORANT is running) and turns **`Auto-Apply`** **ON**.
+3. **Minimize to Tray** (optional) — runs in the background at `<0.05%` idle CPU.
+4. **Switch profiles or update VALORANT** — while VALORANT is open, Rust enters **Game-Mode Sleep (`0%` FPS impact, zero disk writes)**. The moment VALORANT closes, ValVault automatically backs up any mismatched local profile folder and mirrors your saved `.ini` files.
+
+### 2. Save Your Complete A–Z Settings (`A–Z` Tab)
+1. Click **`A–Z`** in the top bar.
+2. Set your **Handedness (`Right-Handed | Left-Handed`)**, **Mouse DPI & Sensitivity** (auto-calculates **eDPI** and **cm/360°** with 1-click Copy), **Crosshair Code (`0;P;...`)**, **General & Controls** (Walk/Crouch Hold vs Toggle, Enemy Highlight, Auto-Equip), **all 32 Keyboard & Mouse Keybinds** (click any keycap and press a key, mouse button, or scroll wheel), **Minimap**, and **Audio/HRTF**.
+3. Click **`Save A–Z`** to store everything offline on your PC.
+4. Use the **Pin** button in the top bar to float ValVault on top of your screen, or click **`Copy All`** to copy your full A–Z sheet to your clipboard.
 
 ---
 
 ## Pro Resolution Presets & Custom Res
 
-Pick any popular VALORANT pro resolution in 1 click or enter any custom **`Width × Height`** (`640–7680 × 480–4320`) with **`Fill`** (`bShouldLetterbox=False`) or **`Letterbox`** (`bShouldLetterbox=True`):
+Apply any popular VALORANT pro resolution in 1 click or enter any custom **`Width × Height`** (`640–7680 × 480–4320`) with **`Fill`** (`bShouldLetterbox=False`) or **`Letterbox`** (`bShouldLetterbox=True`):
 
 | Preset | Aspect | Pro Usage |
 | --- | --- | --- |
@@ -89,17 +96,16 @@ Pick any popular VALORANT pro resolution in 1 click or enter any custom **`Width
 | **Custom `W × H`** | Any | Custom dimensions patched safely in-place |
 
 - Patches **only** `ResolutionSizeX/Y`, `LastUserConfirmedResolutionSizeX/Y`, and `bShouldLetterbox` / `bLastConfirmedShouldLetterbox` inside `GameUserSettings.ini` — preserving all other Unreal Engine keys, monitor IDs, and scalability groups.
-- **GPU Tip for `Fill` (non-16:9):** In **NVIDIA Control Panel** (*Adjust desktop size and position*) or **AMD Software**, set scaling mode to **Full-screen / Full panel** performed on the **GPU**. *(Note: VALORANT locks 3D HFOV at 103°; Fill stretches HUD/UI cleanly without modifying game memory or drivers.)*
+- **GPU Tip for `Fill` (non-16:9):** In **NVIDIA Control Panel** (*Adjust desktop size and position*) or **AMD Software**, set scaling mode to **Full-screen / Full panel** performed on the **GPU**. *(VALORANT locks 3D HFOV at 103°; Fill stretches HUD/UI cleanly without modifying game memory or drivers.)*
 
 ---
 
-## What ValVault Syncs vs. Does NOT Touch
+## A–Z Settings Sheet
 
-- **Synced automatically (local plain-text `.ini` only):**
-  - `GameUserSettings.ini`: Resolution, Display Mode (Fullscreen / Borderless / Windowed), VSync, Letterbox/Fill, Scalability Groups.
-  - `RiotUserSettings.ini`: Material/Texture/Detail/UI Quality, Anti-Aliasing, Anisotropic Filtering, Multithreaded Rendering, Bloom, Distortion, Shadows, Vignette, and FPS Caps.
-- **Intentionally NOT touched (Riot cloud settings):**
-  - Mouse sensitivity, keybinds, audio levels, and crosshairs live on Riot's cloud servers (`Ares.PlayerSettings`), *not* in local `.ini` files. ValVault **refuses** to read Riot's private `lockfile`, call undocumented Riot APIs, hook game memory, inject overlays, or send macros — keeping accounts safe.
+Why are Video/Resolution settings auto-synced while Handedness, Sensitivity, Keybinds, Crosshair, Minimap, and Audio live in the `A–Z` tab?
+
+- **Auto-Synced Locally (`.ini` files):** Video, Resolution, Fill/Letterbox, Display Mode, VSync, Graphics Quality, Anti-Aliasing, Anisotropic Filtering, Multithreaded Rendering, Shadows, and FPS Caps are stored by VALORANT locally in `GameUserSettings.ini` and `RiotUserSettings.ini` — ValVault syncs these automatically while the game is closed.
+- **Saved Offline in `A–Z` Tab (Zero Ban Risk):** First-Person Handedness (`Right`/`Left`), Mouse Sensitivity, Keybinds, Crosshair Code, Minimap, and Audio are stored on **Riot's cloud servers** (`Ares.PlayerSettings`), *not* in local `.ini` files. ValVault **refuses** to read Riot's private `lockfile`, call undocumented Riot APIs, hook game memory, inject overlays, or send macros — keeping your account 100% safe.
 
 ---
 
@@ -111,28 +117,29 @@ Full threat model in [`SECURITY.md`](SECURITY.md):
 | --- | --- |
 | **Zero Network / Air-Gapped** | Zero HTTP, analytics, telemetry, or updater crates in [`src-tauri/Cargo.toml`](src-tauri/Cargo.toml). All fonts bundled offline. |
 | **Strict Offline CSP** | [`tauri.conf.json`](src-tauri/tauri.conf.json) enforces `default-src 'none'`, `connect-src ipc: http://ipc.localhost`, `object-src 'none'`, `frame-src 'none'`, and `withGlobalTauri: false`. |
-| **Zero Account / PUUID Leaks** | Never asks for or reads Riot logins, passwords, 2FA codes, cookies, or `lockfile` tokens. Automated Rust tests verify `AppPayload` never exposes PUUIDs, local paths, or raw `.ini` dumps. |
+| **Zero Account / PUUID Leaks** | Never asks for or reads Riot logins, passwords, 2FA codes, cookies, or `lockfile` tokens. Automated Rust tests verify `AppPayload` never exposes PUUIDs, Windows paths, or raw `.ini` dumps. |
 | **Hardcoded File Allowlist** | Reads only `GameUserSettings.ini`, `RiotUserSettings.ini`, and `RiotLocalMachine.ini`; writes only `GameUserSettings.ini` and `RiotUserSettings.ini`. |
-| **Symlink & Traversal Guard** | Canonical containment + `symlink_metadata` check on every path segment blocks `..` traversal and symlink/junction escapes outside `Saved/Config`. |
-| **Payload & Backup Guards** | `256 KB` max `.ini` cap, null-byte binary rejection, atomic temp-file writes, owner-only (`0600`/`0700`) permissions, and automatic backup pruning (latest 15). |
-| **Process Safety Guard** | Uses non-invasive OS `tasklist` (never opens a game handle) and blocks all `.ini` writes while `VALORANT-Win64-Shipping.exe` or `VALORANT.exe` is running. |
+| **Symlink & Traversal Guard** | Canonical containment + `symlink_metadata` check on every path segment blocks `..` traversal and symlink/junction escapes outside `Saved\Config`. |
+| **Payload & Backup Guards** | `256 KB` max `.ini` cap, null-byte binary rejection, atomic temp-file writes, and automatic backup pruning (latest 15). |
+| **Process Safety Guard** | Uses non-invasive Windows `tasklist` (never opens a game handle) and blocks all `.ini` writes while `VALORANT-Win64-Shipping.exe` or `VALORANT.exe` is running. |
 
 ---
 
-## Build from Source
+## Build from Source (Windows)
 
 ### Prerequisites
-- [Rust](https://rustup.rs/) (stable toolchain)
+- Windows 10 / 11 (64-bit)
+- [Rust](https://rustup.rs/) (stable MSVC toolchain)
 - [Node.js](https://nodejs.org/) (v18+)
-- Windows: [Visual Studio C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) & WebView2 (built into Windows 10/11)
+- [Visual Studio C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) (Desktop development with C++)
 
-```bash
+```powershell
 git clone https://github.com/neofpsexe/valvault.git
 cd valvault
 npm install
-npm run test:all   # 11 Rust security/engine tests + 3 Vitest tests
-npm run dev        # Run desktop app in dev mode
-npm run build      # Build native Windows (.exe/.msi) or macOS (.app/.dmg) installer
+npm run test:all   # 12 Rust security/engine tests + 7 Vitest tests
+npm run dev        # Run desktop app locally
+npm run build      # Build Windows NSIS (.exe) & MSI (.msi) installers
 ```
 
 ---

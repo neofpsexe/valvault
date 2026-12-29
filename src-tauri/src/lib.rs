@@ -8,7 +8,9 @@ mod vault_store;
 use auto_watcher::{find_out_of_sync_targets, run_auto_sync_cycle};
 use chrono::Utc;
 use ini_engine::{extract_local_config, patch_game_user_settings_resolution};
-use models::{ActionResponse, AppPayload, ConfigMode, MasterLocalSnapshot, SavedSummary};
+use models::{
+    ActionResponse, AppPayload, AzPlayerSettings, ConfigMode, MasterLocalSnapshot, SavedSummary,
+};
 use process_guard::check_valorant_process;
 use std::fs;
 use std::path::PathBuf;
@@ -103,6 +105,7 @@ fn build_payload(rt: &mut AppRuntime) -> Result<AppPayload, String> {
         has_saved_settings: master.is_some(),
         saved_summary,
         last_auto_sync_at: rt.store.state().last_auto_sync_at.clone(),
+        az_settings: rt.store.state().az_settings.clone(),
     })
 }
 
@@ -381,6 +384,39 @@ fn reset_sandbox_demo(state: State<SharedState>) -> Result<AppPayload, String> {
     build_payload(&mut rt)
 }
 
+fn save_az_inner(
+    rt: &mut AppRuntime,
+    settings: AzPlayerSettings,
+) -> Result<ActionResponse, String> {
+    rt.store.state_mut().az_settings = settings.sanitized();
+    rt.store.persist()?;
+    let payload = build_payload(rt)?;
+    Ok(ActionResponse {
+        ok: true,
+        message: "A–Z settings saved offline.".to_string(),
+        queued: false,
+        synced_count: 0,
+        state: payload,
+    })
+}
+
+#[tauri::command]
+fn save_az_settings(
+    state: State<SharedState>,
+    settings: AzPlayerSettings,
+) -> Result<ActionResponse, String> {
+    let mut rt = state.lock().map_err(|_| "State lock poisoned".to_string())?;
+    save_az_inner(&mut rt, settings)
+}
+
+#[tauri::command]
+fn toggle_always_on_top(window: WebviewWindow, enabled: bool) -> Result<bool, String> {
+    window
+        .set_always_on_top(enabled)
+        .map_err(|e| format!("Failed updating window pin: {}", e))?;
+    Ok(enabled)
+}
+
 #[tauri::command]
 fn hide_to_tray(window: WebviewWindow) -> Result<bool, String> {
     window
@@ -532,10 +568,12 @@ pub fn run() {
             get_state,
             save_current_settings,
             apply_resolution_preset,
+            save_az_settings,
             set_auto_apply,
             set_simulated_game_running,
             simulate_account_switch,
             reset_sandbox_demo,
+            toggle_always_on_top,
             hide_to_tray,
         ])
         .run(tauri::generate_context!())
@@ -587,5 +625,46 @@ mod security_tests {
         assert!(csp.contains("object-src 'none'"));
         assert!(csp.contains("frame-src 'none'"));
         assert!(!csp.contains("https://"));
+    }
+
+    #[test]
+    fn az_settings_persist_and_sanitize_offline() {
+        let temp = tempdir().unwrap();
+        let data_dir = temp.path().join("valvault-az");
+        let backups_dir = data_dir.join("backups");
+        fs::create_dir_all(&backups_dir).unwrap();
+
+        let store = VaultStore::load_or_init(&data_dir, ConfigMode::Sandbox).unwrap();
+        let mut rt = AppRuntime {
+            app_data_dir: data_dir.clone(),
+            backups_dir,
+            store,
+            simulated_game_running: false,
+        };
+
+        let mut custom = AzPlayerSettings::default();
+        custom.handedness = "Left".to_string();
+        custom.mouse_dpi = 1600;
+        custom.sensitivity = 0.245;
+        custom.walk_mode = "Toggle".to_string();
+        custom.master_volume = 150; // clamped to 100
+        custom.keyboard.ability2 = "Mouse 4".to_string();
+        custom.keyboard.crouch = "Left Alt".to_string();
+
+        let resp = save_az_inner(&mut rt, custom).unwrap();
+        assert!(resp.ok);
+        assert_eq!(resp.state.az_settings.handedness, "Left");
+        assert_eq!(resp.state.az_settings.mouse_dpi, 1600);
+        assert!((resp.state.az_settings.sensitivity - 0.245).abs() < 1e-9);
+        assert_eq!(resp.state.az_settings.walk_mode, "Toggle");
+        assert_eq!(resp.state.az_settings.master_volume, 100);
+        assert_eq!(resp.state.az_settings.keyboard.ability2, "Mouse 4");
+        assert_eq!(resp.state.az_settings.keyboard.crouch, "Left Alt");
+
+        // Reload fresh VaultStore from disk to confirm persistence
+        let reloaded = VaultStore::load_or_init(&data_dir, ConfigMode::Sandbox).unwrap();
+        assert_eq!(reloaded.state().az_settings.handedness, "Left");
+        assert_eq!(reloaded.state().az_settings.keyboard.ability2, "Mouse 4");
+        assert_eq!(reloaded.state().az_settings.master_volume, 100);
     }
 }

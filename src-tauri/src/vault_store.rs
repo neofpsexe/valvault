@@ -1,4 +1,4 @@
-use crate::models::{ConfigMode, VaultState};
+use crate::models::{AzPlayerSettings, ConfigMode, VaultState};
 use crate::valorant_fs::enforce_owner_only_permissions;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -10,6 +10,7 @@ pub fn create_initial_vault(mode: ConfigMode) -> VaultState {
         auto_apply: false,
         master_snapshot: None,
         last_auto_sync_at: None,
+        az_settings: AzPlayerSettings::default(),
     }
 }
 
